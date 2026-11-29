@@ -1,19 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ApiError } from '../api/http'
-import { refresh } from '../api/auth'
+import { describeApiError } from '../api/errors'
 import { listAllAttempts } from '../api/quiz'
 import { useAuth } from '../auth/useAuth'
 import StatsChart from '../components/StatsChart'
 import type { StatsChartPoint } from '../components/StatsChart'
 import type { AttemptHistoryItemOut } from '../api/types/quiz'
+import './DashboardPage.css'
 
 const PERIODS = [
-	{ id: '7d', label: '7 days', ms: 7 * 24 * 60 * 60 * 1000 },
-	{ id: '30d', label: '30 days', ms: 30 * 24 * 60 * 60 * 1000 },
-	{ id: '90d', label: '90 days', ms: 90 * 24 * 60 * 60 * 1000 },
-	{ id: '365d', label: 'Year', ms: 365 * 24 * 60 * 60 * 1000 },
-	{ id: 'all', label: 'All', ms: null },
+	{ id: '7d', label: '7 дней', ms: 7 * 24 * 60 * 60 * 1000 },
+	{ id: '30d', label: '30 дней', ms: 30 * 24 * 60 * 60 * 1000 },
+	{ id: '90d', label: '90 дней', ms: 90 * 24 * 60 * 60 * 1000 },
+	{ id: '365d', label: 'Год', ms: 365 * 24 * 60 * 60 * 1000 },
+	{ id: 'all', label: 'Всё', ms: null },
 ] as const
 
 type PeriodId = (typeof PERIODS)[number]['id']
@@ -30,29 +30,33 @@ function errorMessageFromGoogleAuthError(authError: string | null): string | nul
 	if (!authError) return null
 	switch (authError) {
 		case 'google_cancelled':
-			return 'Google login was cancelled.'
+			return 'Вход через Google отменён.'
 		case 'csrf_mismatch':
-			return 'Google login failed (CSRF state mismatch). Please try again.'
+			return 'Не удалось войти через Google: сессия входа устарела. Попробуйте ещё раз.'
 		case 'google_auth_failed':
-			return 'Google authentication failed.'
+			return 'Не удалось войти через Google.'
 		default:
-			return `Google login error: ${authError}`
+			return 'Ошибка входа через Google.'
 	}
+}
+
+function badgeClass(percentage: number): string {
+	if (percentage >= 80) return 'badge badge--success'
+	if (percentage >= 50) return 'badge badge--accent'
+	return 'badge badge--danger'
 }
 
 function formatDate(value: string | null): string {
 	if (!value) return '—'
 	const date = new Date(value)
 	if (Number.isNaN(date.getTime())) return value
-	return date.toLocaleString()
+	return date.toLocaleString('ru-RU')
 }
 
 export default function DashboardPage() {
 	const location = useLocation()
-	const { user, reload } = useAuth()
-	const [pending, setPending] = useState(false)
+	const { user } = useAuth()
 	const [error, setError] = useState<string | null>(null)
-	const [lastAction, setLastAction] = useState<string | null>(null)
 	const [history, setHistory] = useState<AttemptHistoryItemOut[]>([])
 	const [period, setPeriod] = useState<PeriodId>('30d')
 	const [loadingQuiz, setLoadingQuiz] = useState(true)
@@ -64,7 +68,6 @@ export default function DashboardPage() {
 
 	useEffect(() => {
 		let cancelled = false
-		setLoadingQuiz(true)
 		listAllAttempts()
 			.then((attempts) => {
 				if (cancelled) return
@@ -72,8 +75,7 @@ export default function DashboardPage() {
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return
-				const apiErr = err as ApiError
-				setError(apiErr.detail ?? apiErr.message)
+				setError(describeApiError(err))
 			})
 			.finally(() => {
 				if (!cancelled) setLoadingQuiz(false)
@@ -102,91 +104,130 @@ export default function DashboardPage() {
 		[visibleHistory],
 	)
 
-	async function handleRefresh() {
-		setError(null)
-		setPending(true)
-		try {
-			await refresh()
-			await reload()
-			setLastAction('Session refreshed successfully.')
-		} catch (err) {
-			const apiErr = err as ApiError
-			setError(apiErr.detail ?? apiErr.message)
-		} finally {
-			setPending(false)
-		}
-	}
+	const attemptsCount = visibleHistory.length
+	const averageAccuracy =
+		attemptsCount === 0 ? 0 : visibleHistory.reduce((sum, item) => sum + item.percentage, 0) / attemptsCount
+	const best = visibleHistory.reduce<AttemptHistoryItemOut | null>(
+		(top, item) => (top === null || item.percentage > top.percentage ? item : top),
+		null,
+	)
 
 	return (
-		<main className="page">
-			<h1>Dashboard</h1>
-
-			{googleAuthError ? <div className="alert alert--info">{googleAuthError}</div> : null}
-
-			<section className="card card--wide">
-				<h2 className="card__title">Account</h2>
-				<p className="muted">You are signed in. Tokens live in httpOnly cookies, not in localStorage.</p>
-				<div className="kv">
-					<div className="kv__row">
-						<span>Username</span>
-						<code>{user?.username ?? '—'}</code>
-					</div>
-					<div className="kv__row">
-						<span>Email</span>
-						<code>{user?.email ?? '—'}</code>
-					</div>
+		<main className="page stack stack--lg">
+			<header className="dash-hero">
+				<div>
+					<h1>{user?.username ? `Привет, ${user.username}!` : 'Привет!'}</h1>
+					{user?.email ? <p className="muted">{user.email}</p> : null}
 				</div>
+				<Link className="btn" to="/topics">
+					Начать тест
+				</Link>
+			</header>
 
-				{error ? <div className="alert alert--error">{error}</div> : null}
-				{lastAction ? <div className="alert alert--success">{lastAction}</div> : null}
-
-				<div className="actions">
-					<Link className="btn" to="/topics">
-						Start a quiz
-					</Link>
-					<button className="btn btn--secondary" type="button" disabled={pending} onClick={() => void handleRefresh()}>
-						{pending ? 'Refreshing...' : 'Refresh session'}
-					</button>
+			{googleAuthError ? (
+				<div className="alert alert--error" role="alert">
+					{googleAuthError}
 				</div>
-			</section>
+			) : null}
+			{error ? (
+				<div className="alert alert--error" role="alert">
+					{error}
+				</div>
+			) : null}
 
-			<section className="card card--wide">
-				<h2 className="card__title">Stats</h2>
-				<div className="period" role="group" aria-label="Stats period">
+			<section className="card card--wide" aria-labelledby="dash-progress">
+				<h2 className="card__title" id="dash-progress">
+					Прогресс
+				</h2>
+				<div className="period" role="group" aria-label="Период статистики">
 					{PERIODS.map((item) => (
 						<button
 							key={item.id}
 							className={item.id === period ? 'period__btn period__btn--active' : 'period__btn'}
 							type="button"
+							aria-pressed={item.id === period}
 							onClick={() => setPeriod(item.id)}
 						>
 							{item.label}
 						</button>
 					))}
 				</div>
-				{loadingQuiz ? <p className="muted">Loading stats...</p> : null}
-				{!loadingQuiz && chartPoints.length === 0 ? <p className="muted">No attempts in this period.</p> : null}
-				{!loadingQuiz && chartPoints.length > 0 ? <StatsChart key={period} points={chartPoints} /> : null}
+				{loadingQuiz ? (
+					<div className="dash-loading" role="status">
+						<span className="loader loader--inline" aria-hidden="true" />
+						<span>Загружаем статистику…</span>
+					</div>
+				) : null}
+				{!loadingQuiz && chartPoints.length === 0 ? (
+					<div className="empty-state">
+						<p className="empty-state__title">
+							{history.length === 0 ? 'Вы ещё не проходили тесты' : 'Нет попыток за этот период'}
+						</p>
+						{history.length === 0 ? (
+							<>
+								<p className="empty-state__text">Пройдите первый тест, и здесь появится ваш прогресс.</p>
+								<Link className="btn" to="/topics">
+									Начать тест
+								</Link>
+							</>
+						) : null}
+					</div>
+				) : null}
+				{!loadingQuiz && chartPoints.length > 0 ? (
+					<>
+						<dl className="kpi">
+							<div className="kpi__tile">
+								<dt>Всего тестов</dt>
+								<dd>{attemptsCount}</dd>
+							</div>
+							<div className="kpi__tile kpi__tile--accent">
+								<dt>Средняя точность</dt>
+								<dd>{Math.round(averageAccuracy)}%</dd>
+							</div>
+							<div className="kpi__tile">
+								<dt>Лучший результат</dt>
+								<dd>{best ? `${Math.round(best.percentage)}%` : '—'}</dd>
+							</div>
+						</dl>
+						<StatsChart key={period} points={chartPoints} />
+					</>
+				) : null}
 			</section>
 
-			<section className="card card--wide">
-				<h2 className="card__title">Recent attempts</h2>
-				{loadingQuiz ? <p className="muted">Loading history...</p> : null}
-				{!loadingQuiz && visibleHistory.length === 0 ? (
-					<p className="muted">{history.length === 0 ? 'No quiz attempts yet.' : 'No attempts in this period.'}</p>
+			<section className="card card--wide" aria-labelledby="dash-history">
+				<h2 className="card__title" id="dash-history">
+					История попыток
+				</h2>
+				{loadingQuiz ? (
+					<p className="muted">Загружаем историю…</p>
 				) : null}
-				<ul className="history-list">
-					{visibleHistory.map((item) => (
-						<li key={item.id}>
-							<Link to={`/attempts/${item.id}`}>
-								<span>
-									{item.score}/{item.total_questions} · {Math.round(item.percentage)}%
-								</span>
-								<span className="muted">{formatDate(item.created_at)}</span>
+				{!loadingQuiz && visibleHistory.length === 0 ? (
+					<div className="empty-state">
+						<p className="empty-state__title">
+							{history.length === 0 ? 'Вы ещё не проходили тесты' : 'Нет попыток за этот период'}
+						</p>
+						{history.length === 0 ? (
+							<Link className="btn btn--secondary" to="/topics">
+								Выбрать тему
 							</Link>
-						</li>
-					))}
-				</ul>
+						) : null}
+					</div>
+				) : null}
+				{visibleHistory.length > 0 ? (
+					<ul className="history-list">
+						{visibleHistory.map((item) => (
+							<li key={item.id}>
+								<Link to={`/attempts/${item.id}`}>
+									<span className="history-list__score">
+										{item.score} из {item.total_questions}
+									</span>
+									<span className={badgeClass(item.percentage)}>{Math.round(item.percentage)}%</span>
+									<span className="muted">{formatDate(item.created_at)}</span>
+								</Link>
+							</li>
+						))}
+					</ul>
+				) : null}
 			</section>
 		</main>
 	)

@@ -1,10 +1,11 @@
 import type { FormEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ApiError } from '../api/http'
+import { describeApiError } from '../api/errors'
 import { isAbortError, listTopics, requestTest, waitForTestReady } from '../api/quiz'
 import BackLink from '../components/BackLink'
 import type { TestOut, TopicOut } from '../api/types/quiz'
+import './TopicsPage.css'
 
 export default function TopicsPage() {
 	const navigate = useNavigate()
@@ -30,8 +31,7 @@ export default function TopicsPage() {
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return
-				const apiErr = err as ApiError
-				setError(apiErr.detail ?? apiErr.message)
+				setError(describeApiError(err))
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false)
@@ -52,22 +52,21 @@ export default function TopicsPage() {
 		try {
 			const { value, timedOut } = await waitForTestReady(test, { signal: controller.signal })
 			if (timedOut) {
-				// Не сбрасываем waiting: «Keep waiting» продолжит опрос того же теста.
+				// Не сбрасываем waiting: «Подождать ещё» продолжит опрос того же теста.
 				setWaiting({ topic: topicName, test: value })
 				setStalled(true)
 				return
 			}
 			setWaiting(null)
 			if (value.status === 'failed') {
-				setError('Test generation failed. Please try another topic.')
+				setError('Не удалось сгенерировать тест. Попробуйте другую тему.')
 				return
 			}
 			navigate(`/tests/${value.id}`)
 		} catch (err) {
 			if (isAbortError(err)) return
-			const apiErr = err as ApiError
 			// Тест уже создан и, возможно, ещё генерируется — даём продолжить ожидание.
-			setError(apiErr.detail ?? apiErr.message)
+			setError(describeApiError(err))
 			setStalled(true)
 		}
 	}
@@ -79,8 +78,7 @@ export default function TopicsPage() {
 			const created = await requestTest({ topic_name: topicName })
 			await waitForTest(topicName, created)
 		} catch (err) {
-			const apiErr = err as ApiError
-			setError(apiErr.detail ?? apiErr.message)
+			setError(describeApiError(err))
 			setWaiting(null)
 		}
 	}
@@ -102,59 +100,84 @@ export default function TopicsPage() {
 	return (
 		<main className="page">
 			<BackLink />
-			<h1>Choose a topic</h1>
-			<p className="muted page__lead">
-				Pick a topic to generate a quiz. If the test is still generating, the page will wait until it is ready.
-			</p>
+			<header className="page__header">
+				<h1 className="page__title">Выберите тему</h1>
+				<p className="page__lead">
+					Нажмите на тему — ИИ сгенерирует тест. Обычно это занимает до минуты.
+				</p>
+			</header>
 
-			{stalled && waiting?.test ? (
-				<div className="alert alert--info">
-					<p>
-						{error ?? `"${waiting.topic}" is taking longer than usual to generate.`}
-					</p>
-					<button
-						type="button"
-						className="btn btn--secondary"
-						onClick={() => waiting.test && void waitForTest(waiting.topic, waiting.test)}
-					>
-						Keep waiting
-					</button>
-					<button type="button" className="btn btn--secondary" onClick={stopWaiting}>
-						Choose another topic
-					</button>
-				</div>
-			) : error ? (
-				<div className="alert alert--error">{error}</div>
-			) : null}
-
-			{loading ? <p className="muted">Loading topics...</p> : null}
-
-			{!loading && topics.length === 0 ? (
-				<p className="muted">No system topics yet. You can still start a custom topic below.</p>
-			) : null}
-
-			<div className="topic-grid">
-				{topics.map((topic) => (
-					<button
-						key={topic.id}
-						type="button"
-						className="topic-card"
-						disabled={pendingTopic !== null}
-						onClick={() => void startTest(topic.name)}
-					>
-						<strong>{topic.name}</strong>
-						<span className="muted">
-							{pendingTopic === topic.name ? 'Generating...' : topic.is_custom ? 'Custom' : 'Start quiz'}
-						</span>
-					</button>
-				))}
+			<div role="status" className="topics__status">
+				{pendingTopic !== null && !stalled ? (
+					<div className="topics__generating card">
+						<span className="loader" aria-hidden="true" />
+						<p>Генерируем тест по теме «{pendingTopic}»…</p>
+					</div>
+				) : null}
 			</div>
 
-			<form className="card card--wide" onSubmit={(e) => void onCustomSubmit(e)}>
-				<h2 className="card__title">Custom topic</h2>
+			{stalled && waiting?.test ? (
+				<div className="alert alert--warning">
+					<p>{error ?? `Генерация «${waiting.topic}» идёт дольше обычного.`}</p>
+					<div className="alert__actions">
+						<button
+							type="button"
+							className="btn btn--secondary"
+							onClick={() => waiting.test && void waitForTest(waiting.topic, waiting.test)}
+						>
+							Подождать ещё
+						</button>
+						<button type="button" className="btn btn--secondary" onClick={stopWaiting}>
+							Выбрать другую тему
+						</button>
+					</div>
+				</div>
+			) : error ? (
+				<div className="alert alert--error" role="alert">{error}</div>
+			) : null}
+
+			<section className="topics__section" aria-labelledby="topics-list-title">
+				<h2 id="topics-list-title" className="topics__title">Темы</h2>
+				{loading ? (
+					<p className="muted" role="status">Загружаем темы…</p>
+				) : topics.length === 0 ? (
+					<div className="card empty-state">
+						<p className="empty-state__title">Готовых тем пока нет — задайте свою ниже</p>
+					</div>
+				) : (
+					<div className="topics__grid">
+						{topics.map((topic) => (
+							<button
+								key={topic.id}
+								type="button"
+								className="card card--interactive topics__item"
+								disabled={pendingTopic !== null}
+								onClick={() => void startTest(topic.name)}
+							>
+								<strong>{topic.name}</strong>
+								<span className="topics__meta">
+									{pendingTopic === topic.name ? (
+										<>
+											<span className="loader loader--inline" aria-hidden="true" />
+											Генерируем…
+										</>
+									) : (
+										'Начать тест'
+									)}
+								</span>
+								{topic.is_custom ? <span className="badge badge--accent">Своя тема</span> : null}
+							</button>
+						))}
+					</div>
+				)}
+			</section>
+
+			<form className="card topics__custom" onSubmit={(e) => void onCustomSubmit(e)}>
+				<h2 className="card__title">Своя тема</h2>
 				<label className="field">
-					<span>Topic name</span>
+					<span className="field__label">Название темы</span>
 					<input
+						className="field__input"
 						value={customTopic}
 						onChange={(e) => setCustomTopic(e.target.value)}
 						type="text"
@@ -165,7 +188,7 @@ export default function TopicsPage() {
 					/>
 				</label>
 				<button className="btn" type="submit" disabled={pendingTopic !== null || !customTopic.trim()}>
-					{pendingTopic === customTopic.trim() ? 'Generating...' : 'Start custom quiz'}
+					{pendingTopic !== null && pendingTopic === customTopic.trim() ? 'Генерируем…' : 'Сгенерировать тест'}
 				</button>
 			</form>
 		</main>

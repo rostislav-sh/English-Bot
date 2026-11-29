@@ -1,18 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ApiError } from '../api/http'
+import { describeApiError } from '../api/errors'
 import { getAttempt, isAbortError, waitForRecommendation } from '../api/quiz'
 import BackLink from '../components/BackLink'
+import PageLoader from '../components/PageLoader'
 import type { AttemptOut } from '../api/types/quiz'
+import './AttemptPage.css'
+
+function scoreLevel(percentage: number): 'high' | 'mid' | 'low' {
+	if (percentage >= 80) return 'high'
+	if (percentage >= 50) return 'mid'
+	return 'low'
+}
 
 export default function AttemptPage() {
 	const { attemptId } = useParams()
 	const numericId = Number(attemptId)
+	const invalidId = !Number.isFinite(numericId) || numericId <= 0
 	const [attempt, setAttempt] = useState<AttemptOut | null>(null)
 	const [error, setError] = useState<string | null>(null)
 	const [loading, setLoading] = useState(true)
 	// Ожидание рекомендации не уложилось в дедлайн или упало с ошибкой —
-	// показываем кнопку «Check again» вместо вечной плашки.
+	// показываем кнопку «Подождать ещё» вместо вечной плашки.
 	const [recStalled, setRecStalled] = useState(false)
 	const [recError, setRecError] = useState<string | null>(null)
 	const pollRef = useRef<AbortController | null>(null)
@@ -32,18 +42,13 @@ export default function AttemptPage() {
 			})
 			.catch((err: unknown) => {
 				if (isAbortError(err)) return
-				const apiErr = err as ApiError
-				setRecError(apiErr.detail ?? apiErr.message)
+				setRecError(describeApiError(err))
 				setRecStalled(true)
 			})
 	}, [])
 
 	useEffect(() => {
-		if (!Number.isFinite(numericId) || numericId <= 0) {
-			setError('Invalid attempt id.')
-			setLoading(false)
-			return
-		}
+		if (invalidId) return
 
 		let cancelled = false
 		void getAttempt(numericId)
@@ -54,8 +59,7 @@ export default function AttemptPage() {
 			})
 			.catch((err: unknown) => {
 				if (cancelled) return
-				const apiErr = err as ApiError
-				setError(apiErr.detail ?? apiErr.message)
+				setError(describeApiError(err))
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false)
@@ -65,96 +69,136 @@ export default function AttemptPage() {
 			cancelled = true
 			pollRef.current?.abort()
 		}
-	}, [numericId, pollRecommendation])
+	}, [invalidId, numericId, pollRecommendation])
 
 	const title = useMemo(() => {
-		if (!attempt) return 'Result'
-		return attempt.is_perfect ? 'Perfect score' : 'Quiz result'
+		if (!attempt) return 'Результат'
+		return attempt.is_perfect ? 'Идеальный результат!' : 'Результат'
 	}, [attempt])
 
-	if (loading) {
-		return (
-			<main className="page">
-				<BackLink />
-				<p className="muted">Loading result...</p>
-			</main>
-		)
-	}
+	if (loading && !invalidId) return <PageLoader label="Загружаем результат…" />
 
 	if (!attempt) {
+		const message = invalidId ? 'Некорректный идентификатор попытки.' : error
 		return (
-			<main className="page">
+			<main className="page page--reading">
 				<BackLink />
-				<h1>Result</h1>
-				{error ? <div className="alert alert--error">{error}</div> : <p className="muted">Attempt not found.</p>}
-				<Link to="/dashboard">Back to dashboard</Link>
+				{message ? (
+					<>
+						<h1>Результат</h1>
+						<div className="alert alert--error" role="alert">
+							{message}
+						</div>
+					</>
+				) : (
+					<div className="empty-state">
+						<h1 className="empty-state__title">Попытка не найдена</h1>
+					</div>
+				)}
+				<p>
+					<Link to="/dashboard">На главную</Link>
+				</p>
 			</main>
 		)
 	}
 
+	const percent = Math.round(attempt.percentage)
+	const status = attempt.recommendation_status
+
 	return (
-		<main className="page">
+		<main className="page page--reading">
 			<BackLink />
-			<h1>{title}</h1>
-			<section className="card card--wide">
-				<div className="kv">
-					<div className="kv__row">
-						<span>Score</span>
-						<strong>
-							{attempt.score} / {attempt.total_questions}
-						</strong>
-					</div>
-					<div className="kv__row">
-						<span>Accuracy</span>
-						<strong>{Math.round(attempt.percentage)}%</strong>
-					</div>
+			<h1 className="page__title">{title}</h1>
+
+			<section className="card result__summary" aria-label="Итог">
+				<div
+					className={`result__ring result__ring--${scoreLevel(attempt.percentage)}`}
+					style={{ '--pct': `${Math.min(Math.max(attempt.percentage, 0), 100)}%` } as CSSProperties}
+				>
+					<span className="result__ring-value">{percent}%</span>
 				</div>
+				<div className="result__facts">
+					<p className="result__score">
+						{attempt.score} из {attempt.total_questions}
+					</p>
+					<p className="muted">Правильных ответов</p>
+				</div>
+			</section>
 
-				{attempt.recommendation_status === 'pending' && !recStalled ? (
-					<div className="alert alert--info">AI recommendation is still generating...</div>
-				) : null}
-				{attempt.recommendation_status === 'pending' && recStalled ? (
-					<div className="alert alert--info">
-						<p>{recError ?? 'AI recommendation is taking longer than usual.'}</p>
-						<button
-							type="button"
-							className="btn btn--secondary"
-							onClick={() => pollRecommendation(attempt)}
-						>
-							Check again
-						</button>
-					</div>
-				) : null}
-				{attempt.recommendation_status === 'failed' ? (
-					<div className="alert alert--error">AI recommendation failed.</div>
-				) : null}
-				{attempt.ai_recommendation ? (
-					<div className="alert alert--info">
-						<strong>AI recommendation</strong>
-						<p>{attempt.ai_recommendation}</p>
-					</div>
-				) : null}
-
-				<ol className="result-list">
+			<section className="result__section" aria-labelledby="result-answers">
+				<h2 id="result-answers">Ответы</h2>
+				<ol className="result__list">
 					{attempt.answers.map((answer, index) => (
-						<li key={answer.question_id} className={answer.is_correct ? 'result-item result-item--ok' : 'result-item result-item--bad'}>
-							<p>
-								<strong>Q{index + 1}.</strong> Your answer: {answer.user_answer}
-							</p>
-							<p className="muted">Correct answer: {answer.correct_answer}</p>
+						<li
+							key={answer.question_id}
+							className={`result__item ${answer.is_correct ? 'result__item--ok' : 'result__item--bad'}`}
+						>
+							<div className="result__item-head">
+								<strong>Вопрос {index + 1}</strong>
+								{answer.is_correct ? (
+									<span className="badge badge--success">
+										<span aria-hidden="true">✓&nbsp;</span>Верно
+									</span>
+								) : (
+									<span className="badge badge--danger">
+										<span aria-hidden="true">✕&nbsp;</span>Ошибка
+									</span>
+								)}
+							</div>
+							<p>Ваш ответ: {answer.user_answer}</p>
+							{answer.is_correct ? null : (
+								<p className="result__correct">Правильный ответ: {answer.correct_answer}</p>
+							)}
 						</li>
 					))}
 				</ol>
-
-				<div className="actions">
-					<Link className="btn" to="/topics">
-						Take another quiz
-					</Link>
-					<Link className="btn btn--secondary" to="/dashboard">
-						Back to dashboard
-					</Link>
-				</div>
 			</section>
+
+			{status === 'not_needed' ? null : (
+				<section className="result__section" aria-labelledby="result-reco">
+					<h2 id="result-reco">Рекомендации</h2>
+					{status === 'pending' && !recStalled ? (
+						<div className="result__wait" role="status">
+							<span className="loader" aria-hidden="true" />
+							<span>Готовим рекомендации…</span>
+						</div>
+					) : null}
+					{status === 'pending' && recStalled ? (
+						<div className="alert alert--warning">
+							<p>{recError ?? 'Рекомендации готовятся дольше обычного.'}</p>
+							<div className="alert__actions">
+								<button
+									type="button"
+									className="btn btn--secondary btn--sm"
+									onClick={() => pollRecommendation(attempt)}
+								>
+									Подождать ещё
+								</button>
+							</div>
+						</div>
+					) : null}
+					{status === 'failed' ? (
+						<div className="alert alert--error" role="alert">
+							Не удалось подготовить рекомендации.
+						</div>
+					) : null}
+					{attempt.ai_recommendation ? (
+						<div className="result__reco">
+							<span className="badge badge--accent">Рекомендация ИИ</span>
+							<p>{attempt.ai_recommendation}</p>
+						</div>
+					) : null}
+				</section>
+			)}
+
+			<div className="actions result__actions">
+				<Link className="btn" to="/topics">
+					Пройти ещё тест
+				</Link>
+				<Link className="btn btn--secondary" to="/dashboard">
+					На главную
+				</Link>
+			</div>
 		</main>
 	)
 }

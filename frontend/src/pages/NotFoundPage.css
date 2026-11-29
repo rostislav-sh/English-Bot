@@ -1,0 +1,13 @@
+.not-found__code {
+	font-size: var(--text-3xl);
+	font-weight: 700;
+	line-height: 1;
+	color: var(--color-accent);
+}
+
+.not-found__actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--space-3);
+}
