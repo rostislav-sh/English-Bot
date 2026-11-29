@@ -1,0 +1,407 @@
+.landing {
+  display: flex;
+  flex-direction: column;
+  overflow-x: clip;
+}
+
+.landing > section {
+  padding-block: var(--space-9);
+}
+
+/* ---------- Герой ---------- */
+.landing__hero {
+  position: relative;
+  background:
+    radial-gradient(60% 70% at 85% 10%, var(--color-accent-soft), transparent 70%),
+    radial-gradient(45% 55% at 5% 90%, var(--color-surface-2), transparent 70%);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.landing > .landing__hero {
+  padding-block: var(--space-8) var(--space-9);
+}
+
+.landing__hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: var(--space-7);
+}
+
+.landing__hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.landing__title {
+  font-size: var(--text-3xl);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.landing__accent {
+  background: var(--gradient-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.landing__lead {
+  max-width: 50ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+.landing__hero-actions {
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+/* ---------- Мок-карточка ---------- */
+.landing__mock {
+  position: relative;
+  padding: var(--space-5) 0 var(--space-6);
+  animation: landing-rise 600ms var(--ease) both;
+}
+
+.landing__mock::before {
+  content: "";
+  position: absolute;
+  inset: 8% 4% 4% 8%;
+  border-radius: var(--radius-lg);
+  background: var(--gradient-accent);
+  opacity: 0.14;
+  transform: rotate(-3deg);
+}
+
+.landing__mock-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.landing__mock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.landing__mock-count {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.landing__mock-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  overflow: hidden;
+}
+
+.landing__mock-bar-fill {
+  display: block;
+  width: 30%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gradient-accent);
+}
+
+.landing__mock-question {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.landing__mock-gap {
+  padding: 0 var(--space-2);
+  border-bottom: 2px solid var(--color-accent);
+  color: var(--color-accent);
+}
+
+.landing__mock-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing__mock-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-weight: 500;
+}
+
+.landing__mock-option--selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.landing__mock-radio {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--color-border-strong);
+  border-radius: 50%;
+}
+
+.landing__mock-option--selected .landing__mock-radio {
+  border-color: var(--color-accent);
+  background: radial-gradient(circle, var(--color-accent) 0 4px, transparent 5px);
+}
+
+.landing__mock-chip {
+  position: absolute;
+  right: calc(-1 * var(--space-3));
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 90%;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.landing__mock-chip svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Заголовки секций ---------- */
+.landing__section-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-7);
+  max-width: 60ch;
+}
+
+.landing__h2 {
+  font-size: var(--text-2xl);
+}
+
+.landing__section-lead {
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+}
+
+/* ---------- Шаги ---------- */
+.landing__steps-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing__step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 2px solid var(--color-border);
+  transition: border-color var(--duration) var(--ease);
+}
+
+.landing__step:hover {
+  border-top-color: var(--color-accent);
+}
+
+.landing__step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--gradient-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.landing__step p {
+  color: var(--color-text-muted);
+}
+
+/* ---------- Возможности ---------- */
+.landing > .landing__features {
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-border);
+}
+
+.landing__features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+@media (min-width: 1100px) {
+  .landing__features-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .landing__features-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.landing__feature {
+  gap: var(--space-3);
+  background: var(--color-bg);
+  transition:
+    transform var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease),
+    border-color var(--duration) var(--ease);
+}
+
+.landing__feature:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-accent);
+}
+
+.landing__feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.landing__feature-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- Финальный CTA ---------- */
+.landing__cta-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--gradient-accent);
+  color: var(--color-on-accent);
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+}
+
+.landing__cta-box .landing__h2 {
+  font-size: var(--text-2xl);
+}
+
+.landing__cta-box p {
+  max-width: 48ch;
+  font-size: var(--text-lg);
+  opacity: 0.92;
+}
+
+.landing__cta-btn,
+.landing__cta-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.landing__cta-btn {
+  margin-top: var(--space-2);
+}
+
+/* ---------- Анимация ---------- */
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- Адаптив ---------- */
+@media (max-width: 960px) {
+  .landing__hero-inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  .landing__mock {
+    max-width: 480px;
+  }
+
+  .landing__steps-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .landing > section {
+    padding-block: var(--space-8);
+  }
+}
+
+@media (max-width: 640px) {
+  .landing > section {
+    padding-block: var(--space-7);
+  }
+
+  .landing > .landing__hero {
+    padding-block: var(--space-6) var(--space-7);
+  }
+
+  .landing__section-head {
+    margin-bottom: var(--space-6);
+  }
+
+  .landing__cta-box {
+    padding: var(--space-7) var(--space-5);
+  }
+
+  .landing__cta-btn {
+    width: 100%;
+  }
+
+  .landing__mock-chip {
+    right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing__mock {
+    animation: none;
+  }
+
+  .landing__feature:hover {
+    transform: none;
+  }
+}
