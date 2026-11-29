@@ -19,8 +19,21 @@ export default function BackLink({ fallback = '/dashboard' }: Props) {
 	return (
 		<div className="page-back">
 			<button className="back-link" type="button" onClick={goBack}>
-				<span aria-hidden="true">←</span>
-				Back
+				<svg
+					aria-hidden="true"
+					width="18"
+					height="18"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="2"
+					strokeLinecap="round"
+					strokeLinejoin="round"
+				>
+					<path d="M19 12H5" />
+					<path d="m12 19-7-7 7-7" />
+				</svg>
+				Назад
 			</button>
 		</div>
 	)

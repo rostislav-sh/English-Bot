@@ -1,10 +1,11 @@
 import type { FormEvent } from 'react'
 import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router-dom'
-import { ApiError } from '../api/http'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { describeApiError } from '../api/errors'
 import { startGoogleOAuth } from '../api/auth'
 import { useAuth } from '../auth/useAuth'
 import GoogleIcon from '../components/GoogleIcon'
+import './AuthPage.css'
 
 export default function RegisterPage() {
 	const navigate = useNavigate()
@@ -23,8 +24,7 @@ export default function RegisterPage() {
 			await register({ username, email, password })
 			navigate('/dashboard')
 		} catch (err) {
-			const apiErr = err as ApiError
-			setError(apiErr.detail ?? apiErr.message)
+			setError(describeApiError(err))
 		} finally {
 			setPending(false)
 		}
@@ -35,64 +35,78 @@ export default function RegisterPage() {
 	}
 
 	return (
-		<main className="page">
-			<h1>Register</h1>
+		<main className="page page--narrow">
+			<div className="card auth">
+				<header className="auth__header">
+					<h1 className="page__title">Регистрация</h1>
+					<p className="page__lead">Создайте аккаунт за минуту</p>
+				</header>
 
-			<form className="card" onSubmit={onSubmit}>
-				<label className="field">
-					<span>Username</span>
-					<input
-						value={username}
-						onChange={(e) => setUsername(e.target.value)}
-						type="text"
-						required
-						minLength={2}
-						autoComplete="nickname"
-					/>
-				</label>
+				<form className="auth__form" onSubmit={onSubmit}>
+					<label className="field">
+						<span className="field__label">Имя</span>
+						<input
+							className="field__input"
+							value={username}
+							onChange={(e) => setUsername(e.target.value)}
+							type="text"
+							required
+							minLength={2}
+							autoComplete="username"
+						/>
+					</label>
 
-				<label className="field">
-					<span>Email</span>
-					<input
-						value={email}
-						onChange={(e) => setEmail(e.target.value)}
-						type="email"
-						required
-						autoComplete="username"
-					/>
-				</label>
+					<label className="field">
+						<span className="field__label">Email</span>
+						<input
+							className="field__input"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							type="email"
+							required
+							autoComplete="email"
+						/>
+					</label>
 
-				<label className="field">
-					<span>Password</span>
-					<input
-						value={password}
-						onChange={(e) => setPassword(e.target.value)}
-						type="password"
-						required
-						minLength={8}
-						autoComplete="new-password"
-					/>
-				</label>
+					<label className="field">
+						<span className="field__label">Пароль</span>
+						<input
+							className="field__input"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							type="password"
+							required
+							minLength={8}
+							autoComplete="new-password"
+							aria-describedby="register-password-hint"
+						/>
+						<span className="field__hint" id="register-password-hint">
+							От 8 до 128 символов
+						</span>
+					</label>
 
-				{error ? <div className="alert alert--error" role="alert">{error}</div> : null}
+					{error ? <div className="alert alert--error" role="alert">{error}</div> : null}
 
-				<button className="btn" type="submit" disabled={pending}>
-					{pending ? 'Creating...' : 'Create account'}
-				</button>
+					<button className="btn btn--block" type="submit" disabled={pending}>
+						{pending ? 'Создаём…' : 'Создать аккаунт'}
+					</button>
 
-				<div className="divider">or</div>
+					<div className="divider">или</div>
 
-				<button
-					className="btn btn--secondary"
-					type="button"
-					onClick={() => startGoogleOAuth()}
-				>
-					<span className="btn__content">
+					<button
+						className="btn btn--secondary btn--block"
+						type="button"
+						onClick={() => startGoogleOAuth()}
+					>
 						<GoogleIcon size={24} />
-						<span>Continue with Google</span>
-					</span>
-				</button>
-			</form>
+						<span>Продолжить с Google</span>
+					</button>
+				</form>
+
+				<p className="auth__switch">
+					Уже есть аккаунт? <Link to="/login">Войти</Link>
+				</p>
+			</div>
 		</main>
 	)
 }

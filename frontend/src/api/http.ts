@@ -101,7 +101,7 @@ export async function requestJson<TResponse>(
 	} catch (err) {
 		throw new ApiError(
 			0,
-			'Network error',
+			'Нет связи с сервером',
 			err instanceof Error ? err.message : 'Failed to reach API',
 		)
 	}

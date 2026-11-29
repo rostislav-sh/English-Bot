@@ -1,10 +1,11 @@
 import type { FormEvent } from 'react'
 import { useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { ApiError } from '../api/http'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { describeApiError } from '../api/errors'
 import { startGoogleOAuth } from '../api/auth'
 import { useAuth } from '../auth/useAuth'
 import GoogleIcon from '../components/GoogleIcon'
+import './AuthPage.css'
 
 export default function LoginPage() {
 	const navigate = useNavigate()
@@ -31,8 +32,7 @@ export default function LoginPage() {
 			await login({ email, password })
 			navigate(from, { replace: true })
 		} catch (err) {
-			const apiErr = err as ApiError
-			setError(apiErr.detail ?? apiErr.message)
+			setError(describeApiError(err))
 		} finally {
 			setPending(false)
 		}
@@ -43,52 +43,61 @@ export default function LoginPage() {
 	}
 
 	return (
-		<main className="page">
-			<h1>Login</h1>
+		<main className="page page--narrow">
+			<div className="card auth">
+				<header className="auth__header">
+					<h1 className="page__title">Вход</h1>
+					<p className="page__lead">Рады видеть вас снова</p>
+				</header>
 
-			<form className="card" onSubmit={onSubmit}>
-				<label className="field">
-					<span>Email</span>
-					<input
-						value={email}
-						onChange={(e) => setEmail(e.target.value)}
-						type="email"
-						required
-						autoComplete="username"
-					/>
-				</label>
+				<form className="auth__form" onSubmit={onSubmit}>
+					<label className="field">
+						<span className="field__label">Email</span>
+						<input
+							className="field__input"
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							type="email"
+							required
+							autoComplete="email"
+						/>
+					</label>
 
-				<label className="field">
-					<span>Password</span>
-					<input
-						value={password}
-						onChange={(e) => setPassword(e.target.value)}
-						type="password"
-						required
-						minLength={8}
-						autoComplete="current-password"
-					/>
-				</label>
+					<label className="field">
+						<span className="field__label">Пароль</span>
+						<input
+							className="field__input"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							type="password"
+							required
+							minLength={8}
+							autoComplete="current-password"
+						/>
+					</label>
 
-				{error ? <div className="alert alert--error" role="alert">{error}</div> : null}
+					{error ? <div className="alert alert--error" role="alert">{error}</div> : null}
 
-				<button className="btn" type="submit" disabled={pending}>
-					{pending ? 'Logging in...' : 'Login'}
-				</button>
+					<button className="btn btn--block" type="submit" disabled={pending}>
+						{pending ? 'Входим…' : 'Войти'}
+					</button>
 
-				<div className="divider">or</div>
+					<div className="divider">или</div>
 
-				<button
-					className="btn btn--secondary"
-					type="button"
-					onClick={() => startGoogleOAuth()}
-				>
-					<span className="btn__content">
+					<button
+						className="btn btn--secondary btn--block"
+						type="button"
+						onClick={() => startGoogleOAuth()}
+					>
 						<GoogleIcon size={24} />
-						<span>Continue with Google</span>
-					</span>
-				</button>
-			</form>
+						<span>Войти через Google</span>
+					</button>
+				</form>
+
+				<p className="auth__switch">
+					Нет аккаунта? <Link to="/register">Зарегистрироваться</Link>
+				</p>
+			</div>
 		</main>
 	)
 }

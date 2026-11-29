@@ -17,12 +17,14 @@ export default class ErrorBoundary extends Component<Props, State> {
 	render() {
 		if (this.state.error) {
 			return (
-				<main className="page">
-					<h1>Something went wrong</h1>
-					<p className="muted">The page failed to render. Reload it and try again.</p>
-					<button className="btn" type="button" onClick={() => window.location.reload()}>
-						Reload
-					</button>
+				<main className="page page--narrow">
+					<div className="empty-state" role="alert">
+						<h1 className="empty-state__title">Что-то пошло не так</h1>
+						<p className="empty-state__text">Страница не загрузилась. Обновите её и попробуйте ещё раз.</p>
+						<button className="btn" type="button" onClick={() => window.location.reload()}>
+							Обновить страницу
+						</button>
+					</div>
 				</main>
 			)
 		}

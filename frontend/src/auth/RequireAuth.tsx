@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import PageLoader from '../components/PageLoader'
 import { useAuth } from './useAuth'
 
 export default function RequireAuth({ children }: { children: ReactNode }) {
@@ -7,11 +8,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
 	const location = useLocation()
 
 	if (!ready) {
-		return (
-			<main className="page">
-				<p className="muted">Loading session...</p>
-			</main>
-		)
+		return <PageLoader label="Проверяем сессию…" />
 	}
 
 	if (!isAuthenticated) {

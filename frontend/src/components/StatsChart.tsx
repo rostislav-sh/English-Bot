@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import './StatsChart.css'
 
 export type StatsChartPoint = {
 	id: string
@@ -26,16 +27,16 @@ function dayKey(value: string): string {
 function axisLabel(value: string, withTime: boolean): string {
 	const date = pointDate(value)
 	if (!date) return value
-	const day = date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }).replace('.', '')
+	const day = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '')
 	if (!withTime) return day
-	const time = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+	const time = date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
 	return `${day} ${time}`
 }
 
 function pointTitle(value: string): string {
 	const date = pointDate(value)
 	if (!date) return value
-	return date.toLocaleString()
+	return date.toLocaleString('ru-RU')
 }
 
 export default function StatsChart({ points }: Props) {
@@ -47,18 +48,6 @@ export default function StatsChart({ points }: Props) {
 	const selectedIndex = ordered[active] ? active : ordered.length - 1
 	const selected = ordered[selectedIndex]
 
-	const totals = useMemo(() => {
-		return ordered.reduce(
-			(acc, item) => {
-				acc.score += item.score
-				acc.questions += item.totalQuestions
-				return acc
-			},
-			{ score: 0, questions: 0 },
-		)
-	}, [ordered])
-
-	const overallAccuracy = totals.questions === 0 ? 0 : (totals.score / totals.questions) * 100
 	const dayCounts = useMemo(() => {
 		const counts = new Map<string, number>()
 		for (const item of ordered) {
@@ -92,30 +81,12 @@ export default function StatsChart({ points }: Props) {
 
 	return (
 		<div className="stats">
-			<div className="stats__summary">
-				<div className="stats__metric">
-					<span>Tests</span>
-					<strong>{ordered.length}</strong>
-				</div>
-				<div className="stats__metric stats__metric--accent">
-					<span>Accuracy</span>
-					<strong>{Math.round(overallAccuracy)}%</strong>
-				</div>
-				<div className="stats__metric">
-					<span>Score</span>
-					<strong>
-						{totals.score}
-						<span className="stats__metric-sub"> / {totals.questions}</span>
-					</strong>
-				</div>
-			</div>
-
 			<div className="stats-plot">
-				<svg className="stats-line" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Accuracy by test">
+				<svg className="stats-line" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Точность по тестам">
 					<defs>
 						<linearGradient id="stats-area-fill" x1="0" y1="0" x2="0" y2="1">
-							<stop offset="0%" stopColor="var(--accent)" stopOpacity="0.38" />
-							<stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+							<stop className="stats-line__stop stats-line__stop--start" offset="0%" />
+							<stop className="stats-line__stop stats-line__stop--end" offset="100%" />
 						</linearGradient>
 					</defs>
 

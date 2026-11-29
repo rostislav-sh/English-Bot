@@ -1,0 +1,130 @@
+.result__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-4);
+}
+
+.result__ring {
+  --ring-color: var(--color-accent);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring-color) var(--pct, 0%), var(--color-surface-2) 0);
+  position: relative;
+}
+
+.result__ring::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.result__ring--high {
+  --ring-color: var(--color-success);
+}
+
+.result__ring--mid {
+  --ring-color: var(--color-warning);
+}
+
+.result__ring--low {
+  --ring-color: var(--color-danger);
+}
+
+.result__ring-value {
+  position: relative;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.result__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.result__score {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.result__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.result__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.result__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.result__item--ok {
+  border-left-color: var(--color-success);
+}
+
+.result__item--bad {
+  border-left-color: var(--color-danger);
+}
+
+.result__item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.result__correct {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+.result__wait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.result__reco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  white-space: pre-line;
+}
+
+.result__actions {
+  margin-top: var(--space-6);
+}
